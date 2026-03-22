@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Valrus</title>
+<meta name="theme-color" content="#faf0ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Valrus">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="#" id="manifestLink">
+<link rel="apple-touch-icon" href="#" id="appleIcon">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fraunces:wght@300;500&display=swap" rel="stylesheet">
+<script>MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],processEscapes:true},options:{skipHtmlTags:['script','noscript','style','textarea']},startup:{typeset:false}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script" async></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --br:#e2daf5;--tx:#2d2650;--tx2:#6b5f8a;--cur:#3a5a9a;--acc:#4a3a8a;
+  --red:#c0392b;--green:#2a7a58;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --safe-top:env(safe-area-inset-top,0px);
+}
+html,body{height:100%;font-family:'Nunito',sans-serif;background:#fff;color:var(--tx);}
+
+/* ── DEVICE-AWARE LAYOUT ── */
+body{overflow:hidden;}
+
+/* Mobile default */
+.app{display:flex;flex-direction:column;height:100%;height:100dvh;background:#fff;}
+
+/* Desktop / Laptop: sidebar layout */
+@media(min-width:900px){
+  body{overflow:auto;}
+  .app{flex-direction:row;height:100vh;}
+  /* Left sidebar: subjects */
+  .bnav{flex-direction:column;width:100px;min-width:100px;height:100vh;overflow-y:auto;overflow-x:hidden;border-right:1.5px solid var(--br);border-top:none;padding-bottom:0;background:linear-gradient(180deg,#ede8fa,#e4dff5);}
+  .nb{min-width:unset;width:100%;padding:12px 5px;flex-direction:column;}
+  .nb-ic{width:34px;height:34px;font-size:18px;}
+  .nb-lbl{font-size:9px;}
+  /* Main area */
+  .main-col{display:flex;flex-direction:column;flex:1;height:100vh;overflow:hidden;}
+  .topbar{padding:10px 20px;}
+  .chdr{padding:8px 20px;}
+  .msgs{padding:16px 24px;gap:12px;}
+  .msgs .bbl{max-width:70%;font-size:15px;}
+  .inpa{padding:12px 20px;}
+  .mi{font-size:15px;}
+  .toolbar{padding:6px 20px;}
+  /* Image view on desktop: two column */
+  #imgView{display:none;flex:1;overflow-y:auto;padding:24px;background:#fdfcff;flex-direction:column;gap:16px;max-width:700px;margin:0 auto;width:100%;}
+  /* Hide camera button on desktop */
+  .mobile-only{display:none!important;}
+  /* Bigger explainer */
+  .expl{max-width:700px;}
+  /* Solution toggle — fix for desktop */
+  .slb{cursor:pointer;user-select:none;}
+}
+
+@media(min-width:1200px){
+  .msgs .bbl{max-width:60%;}
+}
+
+/* ── LOGIN ── */
+.ls{position:fixed;inset:0;background:linear-gradient(135deg,#faf0ff,#e8f0fb);display:flex;align-items:center;justify-content:center;z-index:500;padding:20px;overflow-y:auto;}
+.lb{background:#fff;border-radius:24px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 8px 40px rgba(74,58,138,.15);border:1.5px solid var(--br);}
+.ll{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px;}
+.lt{font-family:'Fraunces',serif;font-size:26px;font-weight:500;color:#4a3a8a;}
+.lsub{font-size:13px;color:var(--tx2);text-align:center;margin-bottom:22px;}
+.lg{margin-bottom:14px;}
+.lg label{display:block;font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;}
+.li{width:100%;border:1.5px solid var(--br);border-radius:13px;padding:13px 14px;font-size:15px;font-family:'Nunito',sans-serif;color:var(--tx);outline:none;background:#faf8ff;}
+.li:focus{border-color:#b0a0e0;}
+.pw{position:relative;}.pw .li{padding-right:44px;}
+.eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;font-size:16px;color:var(--tx2);}
+.lbtn{width:100%;padding:14px;border-radius:13px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#fff;background:#4a3a8a;margin-top:4px;}
+.lbtn:disabled{opacity:.5;cursor:not-allowed;}
+.lerr{display:none;color:var(--red);font-size:12.5px;margin-bottom:12px;padding:8px 12px;background:#fde8e8;border-radius:9px;text-align:center;}
+.lsw{text-align:center;margin-top:14px;font-size:13px;color:var(--tx2);}
+.lsw button{border:none;background:none;color:var(--cur);font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
+.linfo{font-size:11.5px;color:var(--tx2);text-align:center;margin-top:12px;line-height:1.6;padding:10px;background:#faf0ff;border-radius:10px;}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;gap:6px;padding:calc(6px + var(--safe-top)) 12px 6px;background:#faf0ff;border-bottom:1px solid var(--br);flex-shrink:0;}
+.logo{display:flex;align-items:center;gap:6px;}
+.lname{font-family:'Fraunces',serif;font-size:17px;font-weight:500;color:#4a3a8a;letter-spacing:-.5px;}
+.topbar-right{display:flex;align-items:center;gap:5px;margin-left:auto;}
+.icon-btn{width:30px;height:30px;border-radius:9px;border:1px solid var(--br);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.icon-btn:active{background:#f0ecfc;}
+.user-circle{width:30px;height:30px;border-radius:50%;border:2px solid var(--cur);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--cur);flex-shrink:0;}
+/* Device badge in topbar */
+.dev-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:#f0ecfc;color:var(--tx2);display:flex;align-items:center;gap:4px;}
+
+/* ── CHAT HEADER ── */
+.chdr{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--br);background:#fff;flex-shrink:0;}
+.chi{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.cht{font-size:13px;font-weight:700;color:var(--tx);}
+.chs{font-size:10px;color:var(--tx2);}
+
+/* ── MESSAGES ── */
+.msgs{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 13px;display:flex;flex-direction:column;gap:10px;background:#fdfcff;-webkit-overflow-scrolling:touch;}
+.msg{display:flex;flex-direction:column;}
+.msg.u{align-items:flex-end;}.msg.a{align-items:flex-start;}
+.ml{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--tx2);margin-bottom:3px;}
+.bbl{padding:10px 14px;border-radius:17px;font-size:14px;line-height:1.6;max-width:86%;}
+.msg.u .bbl{border-radius:17px 17px 4px 17px;}
+.msg.a .bbl{background:#f5f0fc;border:1px solid var(--br);border-radius:17px 17px 17px 4px;color:var(--tx);}
+.ipr{max-width:190px;border-radius:11px;border:2px solid var(--br);margin-top:6px;}
+
+/* ── EXPLAINER ── */
+.expl{background:#fff;border:1.5px solid var(--br);border-radius:16px;padding:13px;margin-top:5px;width:100%;}
+.eh{font-size:12px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:5px;}
+.stps{display:flex;flex-direction:column;gap:8px;}
+.stp{display:flex;align-items:flex-start;gap:9px;opacity:0;transform:translateY(5px);transition:opacity .4s,transform .4s;}
+.stp.v{opacity:1;transform:none;}
+.sn{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:2px;}
+.stxt{font-size:13px;line-height:1.55;color:var(--tx);}
+.sform{font-family:'Courier New',monospace;font-size:12.5px;padding:5px 10px;border-radius:7px;margin-top:4px;border:1px solid var(--br);word-break:break-all;line-height:1.5;}
+.pb{height:3px;border-radius:2px;background:var(--br);margin-top:11px;overflow:hidden;}
+.pf{height:100%;border-radius:2px;width:0;transition:width 1.5s ease;}
+
+/* ── FIX: Solution toggle button — works on ALL devices ── */
+.slb{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  margin-top:10px;padding:11px;border-radius:11px;
+  border:1.5px solid;
+  cursor:pointer;
+  font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;
+  background:none;width:100%;
+  -webkit-appearance:none;appearance:none;
+  pointer-events:auto;
+  user-select:none;-webkit-user-select:none;
+  position:relative;z-index:1;
+}
+.slb:hover{filter:brightness(.92);}
+.slb:active{transform:scale(.98);}
+.sb2{margin-top:8px;padding:0 11px;border-radius:11px;border:1px solid var(--br);max-height:0;overflow:hidden;opacity:0;transition:max-height .3s ease,opacity .25s ease,padding .3s ease;}
+.sb2.op{max-height:2000px;overflow:visible;opacity:1;padding:11px;}
+.ss{font-size:13px;line-height:1.65;color:var(--tx);padding:5px 0;border-bottom:1px solid var(--br);}
+.ss:last-child{border-bottom:none;}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;gap:6px;padding:5px 12px;background:#faf8ff;border-top:1px solid var(--br);flex-shrink:0;align-items:center;}
+.tbtn{display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 12px;border:1.5px solid var(--br);border-radius:9px;background:#fff;cursor:pointer;font-family:'Nunito',sans-serif;font-size:12px;font-weight:600;color:var(--tx2);height:32px;}
+
+/* ── INPUT ── */
+.inpa{display:flex;gap:8px;align-items:flex-end;padding:9px 13px;border-top:1px solid var(--br);background:#fff;flex-shrink:0;}
+.mi{flex:1;border:1.5px solid var(--br);border-radius:14px;padding:11px 13px;font-size:15px;font-family:'Nunito',sans-serif;background:#faf8ff;color:var(--tx);outline:none;resize:none;height:46px;max-height:120px;line-height:1.45;}
+.mi:focus{border-color:var(--cur);}
+.sndb{width:46px;height:46px;border-radius:13px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;flex-shrink:0;}
+
+/* ── BOTTOM NAV ── */
+.bnav{display:flex;background:linear-gradient(180deg,#ede8fa,#e4dff5);border-top:1.5px solid var(--br);flex-shrink:0;overflow-x:auto;scrollbar-width:none;padding-bottom:var(--safe-bottom);}
+.bnav::-webkit-scrollbar{display:none;}
+.nb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 5px;cursor:pointer;border:none;background:none;flex:1;min-width:55px;font-family:'Nunito',sans-serif;border-top:3px solid transparent;}
+.nb.on{background:rgba(255,255,255,.85);border-top-color:var(--cur);}
+.nb-ic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.nb.on .nb-ic{transform:scale(1.1);}
+.nb-lbl{font-size:9px;font-weight:700;color:var(--tx2);white-space:nowrap;}
+.nb.on .nb-lbl{color:var(--cur);}
+
+/* ── DOTS ── */
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#b0a0d8;margin:0 2px;animation:bop 1s infinite;}
+.dot:nth-child(2){animation-delay:.2s;}.dot:nth-child(3){animation-delay:.4s;}
+@keyframes bop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+/* ── MODALS ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(45,38,80,.45);z-index:200;align-items:flex-end;justify-content:center;}
+.modal-bg.show{display:flex;}
+@media(min-width:900px){
+  .modal-bg{align-items:center;}
+  .modal{border-radius:20px;max-height:85vh;}
+}
+.modal{background:#fff;border-radius:24px 24px 0 0;padding:0 18px calc(28px + var(--safe-bottom));width:100%;max-width:540px;max-height:92dvh;overflow-y:auto;}
+.mh{width:44px;height:5px;background:#ddd;border-radius:3px;margin:12px auto 18px;}
+.modal h2{font-family:'Fraunces',serif;font-size:20px;font-weight:500;color:#4a3a8a;margin-bottom:18px;}
+.mbtns{display:flex;gap:9px;margin-top:4px;}
+.bp{flex:1;padding:14px;border-radius:13px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#fff;background:#4a3a8a;}
+.bs{flex:1;padding:14px;border-radius:13px;border:1.5px solid var(--br);cursor:pointer;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:var(--tx2);background:#fff;}
+
+/* ── ADMIN PANEL ── */
+.adm-title{font-size:13px;font-weight:800;color:var(--acc);margin-bottom:12px;display:flex;align-items:center;gap:6px;padding-bottom:8px;border-bottom:2px solid var(--br);}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.stat-box{background:#f5f0fc;border-radius:11px;padding:12px;border:1px solid var(--br);text-align:center;}
+.stat-num{font-size:24px;font-weight:800;color:var(--acc);}
+.stat-lbl{font-size:10px;color:var(--tx2);}
+.fg{margin-bottom:12px;}.fg label{display:block;font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+.fi{width:100%;border:1.5px solid var(--br);border-radius:11px;padding:11px 13px;font-size:14px;font-family:'Nunito',sans-serif;color:var(--tx);outline:none;background:#faf8ff;}
+.fi:focus{border-color:var(--acc);}
+.hint{font-size:11px;color:var(--tx2);margin-top:4px;line-height:1.5;}
+.abtn{padding:11px 18px;border-radius:11px;border:none;background:var(--acc);color:#fff;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;cursor:pointer;margin-right:8px;margin-bottom:8px;}
+.smsg{padding:9px 13px;border-radius:9px;font-size:12.5px;font-weight:600;margin-top:8px;display:none;}
+.smsg.ok{background:#b8ecd8;color:var(--green);}.smsg.err{background:#fde8e8;color:var(--red);}
+.user-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.user-table th{text-align:left;font-size:10px;font-weight:700;color:var(--tx2);text-transform:uppercase;padding:6px 8px;border-bottom:2px solid var(--br);}
+.user-table td{padding:9px 8px;border-bottom:1px solid #f0ecfc;vertical-align:middle;}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;}
+.bp_{background:#fde6b8;color:#8a5a10;}.ba{background:#b8ecd8;color:var(--green);}.bd{background:#f0ecfc;color:var(--tx2);}
+.usm{display:flex;gap:5px;flex-wrap:wrap;}
+.usmbtn{padding:5px 10px;border-radius:7px;border:none;font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
+.usmbtn.g{background:#b8ecd8;color:var(--green);}.usmbtn.o{background:#fde6b8;color:#8a5a10;}.usmbtn.r{background:#fde8e8;color:var(--red);}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #e0d8f5;border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:20px;color:var(--tx2);font-size:13px;}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.crow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--br);background:#faf8ff;}
+.crow span{font-size:12px;font-weight:600;color:var(--tx);flex:1;}
+.crow input[type=color]{width:30px;height:30px;border:none;border-radius:7px;cursor:pointer;padding:0;background:none;}
+
+/* ── IMAGE GENERATOR ── */
+.img-wrap{display:none;flex:1;overflow-y:auto;padding:14px;background:#fdfcff;flex-direction:column;gap:14px;}
+.img-card{background:#fff;border:1.5px solid #e8d8ff;border-radius:16px;padding:16px;}
+.img-card-title{font-size:12px;font-weight:800;color:#6a2a9a;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.img-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.img-sel{flex:1;min-width:130px;border:1.5px solid #d8c0f8;border-radius:9px;padding:9px 10px;font-size:12px;font-family:'Nunito',sans-serif;color:var(--tx);background:#fff;outline:none;}
+.img-prompt{width:100%;border:1.5px solid #d8c0f8;border-radius:11px;padding:10px 12px;font-size:14px;font-family:'Nunito',sans-serif;color:var(--tx);background:#faf8ff;outline:none;resize:vertical;min-height:80px;line-height:1.5;}
+.img-prompt:focus{border-color:#9a6adf;}
+.img-gen-btn{flex:1;min-width:110px;padding:10px 14px;background:#6a2a9a;color:#fff;border:none;border-radius:9px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .2s;}
+.img-gen-btn:hover{opacity:.88;}
+.img-gen-btn:disabled{opacity:.5;cursor:not-allowed;}
+.img-quality-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;}
+.img-q-btn{padding:7px 4px;border:2px solid #d8c0f8;border-radius:9px;background:#fff;font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;color:var(--tx2);cursor:pointer;text-align:center;}
+.img-q-btn.active{border-color:#6a2a9a;background:#f0e8ff;color:#6a2a9a;}
+.img-result{display:none;background:#fff;border:1.5px solid #e8d8ff;border-radius:16px;padding:14px;}
+.img-status{font-size:13px;color:#6a2a9a;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.img-status .spinner{border-top-color:#6a2a9a;border-color:#e8d0f8;}
+.img-out img{width:100%;border-radius:12px;border:1px solid #e8d8ff;display:block;margin-top:6px;}
+.img-actions{display:flex;gap:8px;margin-top:10px;}
+.img-tip{background:#faf0ff;border:1.5px solid #e8d8ff;border-radius:12px;padding:10px 13px;font-size:11.5px;color:var(--tx2);line-height:1.65;}
+.neg-prompt{width:100%;border:1.5px solid #d8c0f8;border-radius:9px;padding:8px 12px;font-size:12px;font-family:'Nunito',sans-serif;color:var(--tx);background:#fff;outline:none;margin-top:6px;resize:none;height:48px;}
+/* On desktop: image view side by side */
+@media(min-width:900px){
+  .img-wrap{padding:24px;}
+  .img-prompt{min-height:100px;}
+}
+
+/* ── DESKTOP LAYOUT ── */
+@media(min-width:900px){
+  html,body{overflow:hidden;}
+  .app{flex-direction:row;height:100dvh;}
+
+  /* Sidebar replaces bottom nav */
+  .bnav{
+    flex-direction:column;width:200px;min-width:200px;
+    height:100%;overflow-y:auto;overflow-x:hidden;
+    border-right:1.5px solid var(--br);border-top:none;
+    padding-bottom:0;padding-top:8px;
+    background:linear-gradient(180deg,#faf0ff,#ede8fa);
+  }
+  .nb{
+    flex-direction:row;min-width:unset;width:100%;
+    padding:9px 14px;border-top:none;border-left:3px solid transparent;
+    border-radius:0;justify-content:flex-start;gap:10px;
+  }
+  .nb.on{border-top:none;border-left-color:var(--cur);background:rgba(255,255,255,.9);}
+  .nb-ic{width:26px;height:26px;flex-shrink:0;}
+  .nb-lbl{font-size:12px;white-space:nowrap;}
+  .nb.on .nb-ic{transform:none;}
+
+  /* Sidebar footer with settings/profile */
+  #bnav::after{
+    content:'';display:block;flex:1;
+  }
+
+  /* Main column */
+  .main-col{display:flex;flex-direction:column;flex:1;overflow:hidden;}
+
+  /* Topbar on desktop gets wider feel */
+  .topbar{padding:8px 18px;}
+
+  /* Messages wider */
+  .msgs{padding:16px 24px;}
+  .bbl{max-width:68%;}
+  .expl{max-width:72%;}
+
+  /* Input wider */
+  .inpa{padding:10px 18px;}
+  .mi{font-size:15px;}
+
+  /* Toolbar desktop */
+  .toolbar{padding:5px 18px;}
+
+  /* Solution toggle: ensure visible */
+  .sb2.op{display:block !important;height:auto !important;opacity:1 !important;}
+
+  /* Image view desktop */
+  .img-wrap{padding:24px;display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:18px;}
+  .img-wrap > .img-card{flex:1;min-width:320px;}
+  .img-wrap > .img-result{flex:1;min-width:300px;}
+  .img-wrap > .img-tip{width:100%;}
+}
+
+/* ── DEVICE SIDEBAR FOOTER (desktop) ── */
+@media(min-width:900px){
+  .sidebar-footer{
+    display:flex;flex-direction:column;margin-top:auto;
+    border-top:1px solid var(--br);padding-top:6px;
+  }
+  .sidebar-foot-btn{
+    display:flex;align-items:center;gap:10px;
+    padding:9px 14px;border:none;background:none;
+    font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;
+    color:var(--tx2);cursor:pointer;width:100%;text-align:left;
+  }
+  .sidebar-foot-btn:hover{background:rgba(255,255,255,.7);}
+}
+@media(max-width:899px){
+  .sidebar-footer{display:none;}
+  .desktop-only{display:none;}
+}
+
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN SCREEN ── -->
+<div class="ls" id="loginScreen">
+  <div class="lb">
+    <div class="ll">
+      <svg width="32" height="32" viewBox="0 0 36 36" fill="none"><ellipse cx="17" cy="20" rx="13" ry="9" fill="#c8d8f8"/><ellipse cx="17" cy="19" rx="11" ry="8" fill="#a0bef5"/><path d="M4 22 Q2 28 8 27 Q6 22 4 22Z" fill="#a0bef5"/><path d="M28 19 Q34 14 32 24 Q28 22 28 19Z" fill="#c8d8f8"/><circle cx="11" cy="17" r="2" fill="white"/><circle cx="11" cy="17" r="1" fill="#3a5a9a"/><path d="M14 23 Q17 26 20 23" stroke="white" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>
+      <span class="lt">valrus</span>
+    </div>
+    <div id="lv-login">
+      <p class="lsub">&#128274; Melde dich an</p>
+      <div class="lerr" id="le-err"></div>
+      <div class="lg"><label>E-Mail</label><input class="li" type="email" id="le-email" placeholder="deine@email.at" oninput="lvChk()"></div>
+      <div class="lg"><label>Passwort</label>
+        <div class="pw"><input class="li" type="password" id="le-pass" placeholder="Passwort" oninput="lvChk()" onkeydown="if(event.key==='Enter')lvLogin()">
+        <button class="eye" onclick="togglePw('le-pass',this)">&#128065;</button></div>
+      </div>
+      <button class="lbtn" id="le-btn" onclick="lvLogin()" disabled>Anmelden</button>
+      <div class="lsw">Noch kein Konto? <button onclick="lvShow('reg')">Registrieren</button></div>
+      <div class="linfo">&#128274; Nur freigeschaltete Nutzer k&ouml;nnen die App verwenden.</div>
+    </div>
+    <div id="lv-reg" style="display:none;">
+      <p class="lsub">&#127381; Konto erstellen</p>
+      <div class="lerr" id="rg-err"></div>
+      <div class="lg"><label>Name</label><input class="li" type="text" id="rg-name" placeholder="Dein Name" oninput="rgChk()"></div>
+      <div class="lg"><label>E-Mail</label><input class="li" type="email" id="rg-email" placeholder="deine@email.at" oninput="rgChk()"></div>
+      <div class="lg"><label>Passwort (mind. 8 Zeichen)</label>
+        <div class="pw"><input class="li" type="password" id="rg-pass" placeholder="Passwort" oninput="rgChk()">
+        <button class="eye" onclick="togglePw('rg-pass',this)">&#128065;</button></div>
+      </div>
+      <div class="lg"><label>Passwort wiederholen</label>
+        <div class="pw"><input class="li" type="password" id="rg-pass2" placeholder="Nochmal" oninput="rgChk()">
+        <button class="eye" onclick="togglePw('rg-pass2',this)">&#128065;</button></div>
+      </div>
+      <button class="lbtn" id="rg-btn" onclick="lvRegister()" disabled>Konto erstellen</button>
+      <div class="lsw"><button onclick="lvShow('login')">&#8592; Zur&uuml;ck</button></div>
+      <div class="linfo">&#9203; Dein Konto wird vom Admin freigeschaltet.</div>
+    </div>
+    <div id="lv-pending" style="display:none;text-align:center;padding:10px 0;">
+      <div style="font-size:44px;margin-bottom:10px;">&#9203;</div>
+      <div style="font-family:'Fraunces',serif;font-size:18px;color:#4a3a8a;margin-bottom:8px;">Warte auf Freischaltung</div>
+      <p style="font-size:13px;color:var(--tx2);line-height:1.6;">Dein Konto wurde erstellt und wartet auf die Admin-Freischaltung.</p>
+      <button class="lbtn" onclick="lvShow('login')" style="margin-top:16px;">Zum Login</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div class="app" id="mainApp" style="display:none;">
+
+  <!-- LEFT NAV (desktop sidebar / mobile bottom) -->
+  <nav class="bnav" id="bnav">
+    <button class="nb on" onclick="sw('math')" id="b-math"><div class="nb-ic" id="xi-math">&#8721;</div><span class="nb-lbl">Mathe</span></button>
+    <button class="nb" onclick="sw('bio')" id="b-bio"><div class="nb-ic" id="xi-bio">&#127807;</div><span class="nb-lbl">Biologie</span></button>
+    <button class="nb" onclick="sw('chem')" id="b-chem"><div class="nb-ic" id="xi-chem">&#9879;</div><span class="nb-lbl">Chemie</span></button>
+    <button class="nb" onclick="sw('nawi')" id="b-nawi"><div class="nb-ic" id="xi-nawi">&#128300;</div><span class="nb-lbl">NaWi</span></button>
+    <button class="nb" onclick="sw('eng')" id="b-eng"><div class="nb-ic" id="xi-eng">&#128218;</div><span class="nb-lbl">English</span></button>
+    <button class="nb" onclick="sw('mech')" id="b-mech"><div class="nb-ic" id="xi-mech">&#9881;</div><span class="nb-lbl">Mechanik</span></button>
+    <button class="nb" onclick="sw('geo')" id="b-geo"><div class="nb-ic" id="xi-geo">&#127758;</div><span class="nb-lbl">Geografie</span></button>
+    <button class="nb" onclick="sw('info')" id="b-info"><div class="nb-ic" id="xi-info">&#128187;</div><span class="nb-lbl">Informatik</span></button>
+    <button class="nb" onclick="sw('deu')" id="b-deu"><div class="nb-ic" id="xi-deu">&#128394;</div><span class="nb-lbl">Deutsch</span></button>
+    <button class="nb" onclick="swImg()" id="b-img"><div class="nb-ic" id="xi-img" style="background:#f0e8ff;color:#6a2a9a;">&#127912;</div><span class="nb-lbl">Bilder</span></button>
+  <!-- Desktop sidebar footer -->
+  <div class="sidebar-footer">
+    <button class="sidebar-foot-btn" onclick="openProfileModal()">&#128100; <span>Profil</span></button>
+    <button class="sidebar-foot-btn" onclick="openSettingsModal()">&#9881; <span>Einstellungen</span></button>
+    <button class="sidebar-foot-btn" onclick="openInstallModal()">&#128640; <span>Als App</span></button>
+  </div>
+  </nav>
+
+  <!-- MAIN COLUMN -->
+  <div class="main-col" id="mainCol">
+    <div class="topbar">
+      <div class="logo">
+        <svg width="24" height="24" viewBox="0 0 36 36" fill="none"><ellipse cx="17" cy="20" rx="13" ry="9" fill="#c8d8f8"/><ellipse cx="17" cy="19" rx="11" ry="8" fill="#a0bef5"/><path d="M4 22 Q2 28 8 27 Q6 22 4 22Z" fill="#a0bef5"/><path d="M28 19 Q34 14 32 24 Q28 22 28 19Z" fill="#c8d8f8"/><circle cx="11" cy="17" r="2" fill="white"/><circle cx="11" cy="17" r="1" fill="#3a5a9a"/><path d="M14 23 Q17 26 20 23" stroke="white" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>
+        <span class="lname">valrus</span>
+      </div>
+      <div class="topbar-right">
+        <span class="dev-badge" id="devBadge">&#128241;</span>
+        <button class="icon-btn" id="installBtn" onclick="openInstallModal()" style="display:none;">&#128640;</button>
+        <button class="icon-btn" onclick="openSettingsModal()">&#9881;</button>
+        <button class="user-circle" id="userBtn" onclick="openProfileModal()">&#128100;</button>
+      </div>
+    </div>
+
+    <div class="chdr">
+      <div class="chi" id="hi"></div>
+      <div><div class="cht" id="ht"></div><div class="chs" id="hs"></div></div>
+    </div>
+
+    <div class="msgs" id="msgs"></div>
+
+    <!-- IMAGE GENERATOR — improved -->
+    <div class="img-wrap" id="imgView">
+      <div class="img-card">
+        <div class="img-card-title">&#127912; Bildgenerierung <span style="font-size:10px;background:#b8ecd8;color:#2a7a58;padding:2px 7px;border-radius:10px;font-weight:700;">&#10003; Kostenlos &bull; Kein Key &bull; Kein Filter</span></div>
+
+        <textarea class="img-prompt" id="imgPrompt" placeholder="Beschreibe dein Bild auf Deutsch oder Englisch...&#10;z.B. Ein Wal schwimmt bei Sonnenuntergang, fotorealistisch, 4K"></textarea>
+
+        <div style="margin-top:10px;">
+          <div style="font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:5px;">NEGATIVER PROMPT (was vermieden werden soll)</div>
+          <textarea class="neg-prompt" id="negPrompt" placeholder="z.B. blurry, ugly, bad quality, watermark"></textarea>
+        </div>
+
+        <div class="img-row" style="margin-top:10px;">
+          <select class="img-sel" id="imgModel">
+            <option value="flux">&#9889; FLUX (Standard, schnell)</option>
+            <option value="flux-realism">&#128248; FLUX Realism (fotorealistisch)</option>
+            <option value="flux-cablyai">&#127775; FLUX CablyAI (kreativ)</option>
+            <option value="flux-anime">&#127999; FLUX Anime</option>
+            <option value="flux-3d">&#128187; FLUX 3D</option>
+            <option value="any-dark">&#127769; Any Dark (düster)</option>
+            <option value="stable-diffusion-3.5-large">&#10024; SD 3.5 Large</option>
+            <option value="stable-diffusion-3.5-large-turbo">&#128640; SD 3.5 Turbo</option>
+            <option value="turbo">&#9889; SDXL Turbo (schnellst)</option>
+          </select>
+          <select class="img-sel" id="imgStyle">
+            <option value="">Kein Stil</option>
+            <option value=", photorealistic, 8k, detailed photography, professional lighting">&#128248; Fotorealistisch</option>
+            <option value=", digital art, vibrant colors, concept art, trending on artstation">&#127912; Digital Art</option>
+            <option value=", anime style, colorful, studio ghibli, beautiful">&#127999; Anime</option>
+            <option value=", watercolor painting, soft colors, artistic, beautiful">&#127778; Aquarell</option>
+            <option value=", oil painting, classical, museum quality, masterpiece">&#127760; Ölgemälde</option>
+            <option value=", detailed pencil sketch, black and white, crosshatching">&#128394; Bleistift</option>
+            <option value=", cartoon style, fun, colorful illustration, clean lines">&#127881; Cartoon</option>
+            <option value=", 3D render, octane render, realistic lighting, ray tracing">&#128187; 3D Render</option>
+            <option value=", pixel art, 16bit, retro game style, detailed">&#127918; Pixel Art</option>
+            <option value=", minimalist, flat design, clean, simple, vector">&#9711; Minimalistisch</option>
+            <option value=", cinematic, movie still, dramatic lighting, 35mm film">&#127909; Cinematic</option>
+            <option value=", fantasy art, magical, ethereal, epic, highly detailed">&#10024; Fantasy</option>
+          </select>
+        </div>
+
+        <div style="margin-top:8px;">
+          <div style="font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:5px;">SEITENVERHÄLTNIS</div>
+          <div class="img-quality-row">
+            <button class="img-q-btn active" id="ar-1" onclick="setAR(this,'1:1')">&#9634; 1:1</button>
+            <button class="img-q-btn" id="ar-2" onclick="setAR(this,'16:9')">&#9645; 16:9</button>
+            <button class="img-q-btn" id="ar-3" onclick="setAR(this,'9:16')">&#9644; 9:16</button>
+          </div>
+        </div>
+
+        <div class="img-row" style="margin-top:12px;">
+          <button class="img-gen-btn" id="genBtn" onclick="generateImage()">&#127912; Bild generieren</button>
+          <button class="img-gen-btn" onclick="enhancePrompt()" style="background:#3a5a9a;flex:0;white-space:nowrap;" title="KI verbessert deinen Prompt">&#10024; Prompt verbessern</button>
+        </div>
+      </div>
+
+      <div class="img-result" id="imgResult">
+        <div class="img-status" id="imgStatus"></div>
+        <div id="imgOut" class="img-out"></div>
+        <div id="imgErr" style="display:none;color:var(--red);font-size:13px;padding:10px;background:#fde8e8;border-radius:9px;margin-top:6px;"></div>
+        <div class="img-actions">
+          <button id="dlBtn" onclick="downloadImg()" style="display:none;flex:1;padding:10px;background:var(--green);color:#fff;border:none;border-radius:9px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">&#8595; Herunterladen</button>
+          <button id="newImgBtn" onclick="generateImage()" style="display:none;flex:1;padding:10px;background:#6a2a9a;color:#fff;border:none;border-radius:9px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">&#127912; Nochmal</button>
+        </div>
+      </div>
+
+      <div class="img-tip">
+        <b>&#128161; Tipps:</b><br>
+        &#8226; <b>100% kostenlos</b> &ndash; kein Account, kein Key, kein Filter!<br>
+        &#8226; Deutsch wird automatisch &uuml;bersetzt<br>
+        &#8226; <b>FLUX Realism</b> = beste Fotos &bull; <b>FLUX Anime</b> = Anime-Stil<br>
+        &#8226; <b>Prompt verbessern</b>: KI optimiert deinen Text automatisch<br>
+        &#8226; Negativer Prompt: was im Bild NICHT vorkommen soll<br>
+        &#8226; Powered by <b>Pollinations.ai</b>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="tbtn mobile-only" onclick="document.getElementById('camIn').click()">&#128247; Foto<input type="file" id="camIn" accept="image/*" capture="environment" style="display:none" onchange="handleImg(this)"></button>
+      <button class="tbtn" onclick="document.getElementById('galIn').click()">&#128444; Galerie/Datei<input type="file" id="galIn" accept="image/*" style="display:none" onchange="handleImg(this)"></button>
+    </div>
+
+    <div class="inpa">
+      <textarea class="mi" id="inp" placeholder="Aufgabe eingeben..." onkeydown="hk(event)" oninput="autoH(this)"></textarea>
+      <button class="sndb" id="sndb" onclick="send()">&#8593;</button>
+    </div>
+  </div><!-- /main-col -->
+</div><!-- /app -->
+
+<!-- PROFILE / ADMIN MODAL -->
+<div class="modal-bg" id="profileModal">
+  <div class="modal">
+    <div class="mh"></div>
+    <div id="pv-user">
+      <h2>&#128100; Profil</h2>
+      <div id="profileCard" style="display:flex;align-items:center;gap:14px;margin-bottom:18px;padding:14px;background:#f5f0fc;border-radius:14px;border:1px solid var(--br);"></div>
+      <div id="chatStats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px;"></div>
+      <div class="mbtns" style="flex-direction:column;gap:8px;">
+        <button class="bs" onclick="doLogout()" style="color:var(--red);border-color:#f5b0b0;">Abmelden</button>
+        <button class="bs" onclick="closeProfileModal()">Schlie&#223;en</button>
+      </div>
+    </div>
+    <div id="pv-admin" style="display:none;">
+      <h2>&#128012; Admin-Panel</h2>
+      <div style="margin-bottom:20px;">
+        <div class="adm-title"><span>&#128202;</span> &Uuml;bersicht</div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-num" id="s-total">-</div><div class="stat-lbl">Gesamt</div></div>
+          <div class="stat-box"><div class="stat-num" id="s-active" style="color:var(--green);">-</div><div class="stat-lbl">Aktiv</div></div>
+          <div class="stat-box"><div class="stat-num" id="s-pending" style="color:#8a5a10;">-</div><div class="stat-lbl">Wartend</div></div>
+          <div class="stat-box"><div class="stat-num" id="s-disabled" style="color:#999;">-</div><div class="stat-lbl">Gesperrt</div></div>
+        </div>
+      </div>
+      <div style="margin-bottom:20px;">
+        <div class="adm-title"><span>&#9881;</span> Konfiguration</div>
+        <div class="fg"><label>&#128300; Groq API-Key</label>
+          <div class="pw"><input class="fi" type="password" id="cfg-groq" placeholder="gsk_...">
+          <button class="eye" onclick="togglePw('cfg-groq',this)">&#128065;</button></div>
+          <div class="hint">console.groq.com &#8594; API Keys &#8594; Key erstellen &amp; hier eintragen</div>
+        </div>
+        <button class="abtn" onclick="adminSaveConfig()">&#128190; Groq-Key speichern</button>
+        <div class="smsg" id="cfg-msg"></div>
+        <div style="margin-top:16px;border-top:1px dashed var(--br);padding-top:14px;">
+          <div class="fg"><label>&#128100; Admin-Zugangsdaten</label>
+            <div class="pw" style="margin-bottom:8px;"><input class="fi" type="text" id="cfg-admin-email" placeholder="admin@email.at"></div>
+            <div class="pw"><input class="fi" type="password" id="cfg-admin-pass" placeholder="Neues Passwort (mind. 8 Zeichen)">
+            <button class="eye" onclick="togglePw('cfg-admin-pass',this)">&#128065;</button></div>
+            <div class="hint">E-Mail und Passwort für Admin-Login. Passwort wird verschlüsselt gespeichert.</div>
+          </div>
+          <button class="abtn" style="background:#2a7a58;" onclick="adminSaveCreds()">&#128190; Admin-Zugangsdaten speichern</button>
+          <div class="smsg" id="cfg-admin-msg"></div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div class="adm-title"><span>&#128101;</span> Nutzer <button class="usmbtn g" onclick="adminLoadUsers()" style="margin-left:auto;" id="refreshBtn">&#8635; Laden</button></div>
+        <div id="usersContainer"><div class="empty">Klicke "Laden"</div></div>
+      </div>
+      <div class="mbtns" style="flex-direction:column;gap:8px;">
+        <button class="bs" onclick="doLogout()" style="color:var(--red);border-color:#f5b0b0;">Abmelden</button>
+        <button class="bs" onclick="closeProfileModal()">Schlie&#223;en</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="mh"></div>
+    <h2>&#9881; Einstellungen</h2>
+    <div class="cgrid" style="margin-bottom:18px;">
+      <div class="crow"><span>&#8721; Mathe</span><input type="color" id="col-math" value="#3a5a9a" oninput="previewColor('math',this.value)"></div>
+      <div class="crow"><span>&#127807; Bio</span><input type="color" id="col-bio" value="#2a7a58" oninput="previewColor('bio',this.value)"></div>
+      <div class="crow"><span>&#9879; Chemie</span><input type="color" id="col-chem" value="#8a3a1a" oninput="previewColor('chem',this.value)"></div>
+      <div class="crow"><span>&#128300; NaWi</span><input type="color" id="col-nawi" value="#1a6a8a" oninput="previewColor('nawi',this.value)"></div>
+      <div class="crow"><span>&#128218; English</span><input type="color" id="col-eng" value="#9a3a6a" oninput="previewColor('eng',this.value)"></div>
+      <div class="crow"><span>&#9881; Mechanik</span><input type="color" id="col-mech" value="#8a5a10" oninput="previewColor('mech',this.value)"></div>
+      <div class="crow"><span>&#127758; Geo</span><input type="color" id="col-geo" value="#3a6a1a" oninput="previewColor('geo',this.value)"></div>
+      <div class="crow"><span>&#128187; Info</span><input type="color" id="col-info" value="#5a3a9a" oninput="previewColor('info',this.value)"></div>
+      <div class="crow"><span>&#128394; Deutsch</span><input type="color" id="col-deu" value="#6a3a8a" oninput="previewColor('deu',this.value)"></div>
+    </div>
+    <div class="mbtns">
+      <button class="bp" onclick="saveSettings()">Speichern</button>
+      <button class="bs" onclick="closeSettingsModal()">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- INSTALL MODAL -->
+<div class="modal-bg" id="installModal">
+  <div class="modal">
+    <div class="mh"></div>
+    <h2>&#128640; Als App installieren</h2>
+    <div id="pwaSection" style="display:none;margin-bottom:14px;"><button class="bp" onclick="triggerPWAInstall()" style="width:100%;">&#128640; Jetzt installieren</button></div>
+    <details style="border:1.5px solid var(--br);border-radius:13px;overflow:hidden;margin-bottom:8px;"><summary style="padding:12px 14px;font-size:13px;font-weight:700;cursor:pointer;list-style:none;">&#63743; iPhone/iPad</summary><div style="padding:0 14px 14px;font-size:13px;color:var(--tx2);line-height:1.8;">Safari &#8594; Teilen &#128081; &#8594; Zum Home-Bildschirm</div></details>
+    <details style="border:1.5px solid var(--br);border-radius:13px;overflow:hidden;"><summary style="padding:12px 14px;font-size:13px;font-weight:700;cursor:pointer;list-style:none;">&#129302; Android</summary><div style="padding:0 14px 14px;font-size:13px;color:var(--tx2);line-height:1.8;">Chrome &#8594; &#8942; &#8594; App installieren</div></details>
+    <div class="mbtns" style="margin-top:16px;"><button class="bs" onclick="closeInstallModal()">Schlie&#223;en</button></div>
+  </div>
+</div>
+
+<script>// ═══════════════════════════════════════════════
+//  KONFIGURATION — hier deine Werte eintragen
+// ═══════════════════════════════════════════════
+// ↓↓↓ Diese Werte einmal eintragen — dann läuft es auf ALLEN Geräten ↓↓↓
+const JB_MK         = '$2a$10$QkEWB7z3R4cgmr2mSQ0UXeguVIokWivKux6gvQG2j6N8HVFfJY.ii';
+const JB_USERS_BIN  = '69baff04b7ec241ddc7e862e';       // ← JSONBin Bin-ID mit {"users":[]}
+const JB_CONFIG_BIN = '69bab2e5b7ec241ddc7d2250';  // ← Config-Bin (Groq-Key + Admin-Credentials)
+// ↑↑↑ Fertig ↑↑↑
+
+const JB = 'https://api.jsonbin.io/v3';
+
+// ═══════════════════════════════════════════════
+//  GERÄTEERKENNUNG
+// ═══════════════════════════════════════════════
+const DEVICE = (function(){
+  const ua=navigator.userAgent,touch=navigator.maxTouchPoints>1,w=window.innerWidth;
+  if(/Mobi|Android|iPhone|iPod/i.test(ua)||(touch&&w<768)) return 'mobile';
+  if(/iPad/i.test(ua)||(touch&&w<1200)) return 'tablet';
+  return 'desktop';
+})();
+const IS_MOBILE=DEVICE==='mobile';
+const IS_DESKTOP=DEVICE==='desktop'||DEVICE==='tablet';
+
+function initDeviceBadge(){
+  const b=document.getElementById('devBadge'),w=window.innerWidth,ua=navigator.userAgent,touch=navigator.maxTouchPoints>1;
+  let icon,label;
+  if(/Mobi|Android|iPhone|iPod/i.test(ua)||(touch&&w<768)){icon='&#128241;';label='Smartphone';}
+  else if(/iPad/i.test(ua)||(touch&&w<1200)){icon='&#128396;';label='Tablet';}
+  else if(w<1366){icon='&#128187;';label='Laptop';}
+  else{icon='&#128444;';label='PC';}
+  if(b){b.innerHTML=icon+' '+label;b.title='Gerät: '+label;}
+}
+
+// ═══════════════════════════════════════════════
+//  JSONBIN HELPERS
+// ═══════════════════════════════════════════════
+async function sha256(s){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function jbGet(binId){
+  const r=await fetch(`${JB}/b/${binId}/latest`,{headers:{'X-Master-Key':JB_MK}});
+  if(!r.ok) throw new Error('JSONBin Fehler '+r.status);
+  const d=await r.json(); return d.record;
+}
+async function jbPut(binId,data){
+  const r=await fetch(`${JB}/b/${binId}`,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':JB_MK},body:JSON.stringify(data)});
+  if(!r.ok) throw new Error('JSONBin Speichern fehlgeschlagen: '+r.status);
+}
+async function getAllUsers(){
+  if(!JB_USERS_BIN||JB_USERS_BIN==='DEINE_USERS_BIN_ID') return [];
+  try{const rec=await jbGet(JB_USERS_BIN);return rec.users||[];}catch(e){return [];}
+}
+async function saveAllUsers(users){
+  if(!JB_USERS_BIN||JB_USERS_BIN==='DEINE_USERS_BIN_ID') throw new Error('Users-Bin ID fehlt!');
+  await jbPut(JB_USERS_BIN,{users});
+}
+async function loadGroqKey(){
+  if(!JB_CONFIG_BIN) return '';
+  try{const rec=await jbGet(JB_CONFIG_BIN);return rec.groqKey||'';}catch(e){return '';}
+}
+async function saveGroqKeyToJB(key){
+  let existing={};
+  try{existing=await jbGet(JB_CONFIG_BIN);}catch(e){}
+  await jbPut(JB_CONFIG_BIN,{...existing,groqKey:key});
+}
+async function getAdminCreds(){
+  if(!JB_CONFIG_BIN) return{email:'',passHash:''};
+  try{const rec=await jbGet(JB_CONFIG_BIN);return{email:rec.adminEmail||'',passHash:rec.adminPassHash||''};}catch(e){return{email:'',passHash:''};}
+}
+async function saveAdminCredsToJB(email,passHash){
+  let existing={};try{existing=await jbGet(JB_CONFIG_BIN);}catch(e){}
+  await jbPut(JB_CONFIG_BIN,{...existing,adminEmail:email,adminPassHash:passHash});
+}
+
+// ═══════════════════════════════════════════════
+//  SESSION
+// ═══════════════════════════════════════════════
+let SESSION=null;
+function saveSess(s){SESSION=s;sessionStorage.setItem('vs',JSON.stringify(s));}
+function loadSess(){try{const r=sessionStorage.getItem('vs');if(r)SESSION=JSON.parse(r);}catch(e){}}
+function clearSess(){SESSION=null;sessionStorage.removeItem('vs');}
+
+// ═══════════════════════════════════════════════
+//  LOGIN & REGISTER
+// ═══════════════════════════════════════════════
+async function lvLogin(){
+  const email=document.getElementById('le-email').value.trim().toLowerCase();
+  const pass=document.getElementById('le-pass').value;
+  const err=document.getElementById('le-err');err.style.display='none';
+  const btn=document.getElementById('le-btn');btn.disabled=true;btn.textContent='Anmelden...';
+  try{
+    const adminCreds=await getAdminCreds();
+    if(email===adminCreds.email.toLowerCase()){
+      const ph=await sha256(pass);
+      if(ph!==adminCreds.passHash){err.textContent='Falsches Passwort.';err.style.display='block';btn.disabled=false;btn.textContent='Anmelden';return;}
+      const groqKey=await loadGroqKey();
+      saveSess({email,name:'Admin',role:'admin',groqKey});
+      userName='Admin';userEmail=email;showApp(true);
+      btn.disabled=false;btn.textContent='Anmelden';return;
+    }
+    if(JB_USERS_BIN==='DEINE_USERS_BIN_ID'){
+      err.textContent='Systemfehler: Users-Bin nicht konfiguriert.';
+      err.style.display='block';btn.disabled=false;btn.textContent='Anmelden';return;
+    }
+    const users=await getAllUsers();
+    const user=users.find(u=>u.email===email);
+    if(!user){err.textContent='Kein Konto mit dieser E-Mail.';err.style.display='block';btn.disabled=false;btn.textContent='Anmelden';return;}
+    const ph=await sha256(pass+(user.salt||''));
+    if(ph!==user.ph){err.textContent='Falsches Passwort.';err.style.display='block';btn.disabled=false;btn.textContent='Anmelden';return;}
+    if(user.status==='pending'){lvShow('pending');btn.disabled=false;btn.textContent='Anmelden';return;}
+    if(user.status!=='active'){err.textContent='Konto gesperrt.';err.style.display='block';btn.disabled=false;btn.textContent='Anmelden';return;}
+    const groqKey=await loadGroqKey();
+    saveSess({email,name:user.name,role:'user',groqKey});
+    userName=user.name;userEmail=email;showApp(false);
+  }catch(e){err.textContent='Fehler: '+e.message;err.style.display='block';}
+  btn.disabled=false;btn.textContent='Anmelden';
+}
+
+async function lvRegister(){
+  const name=document.getElementById('rg-name').value.trim();
+  const email=document.getElementById('rg-email').value.trim().toLowerCase();
+  const pass=document.getElementById('rg-pass').value;
+  const pass2=document.getElementById('rg-pass2').value;
+  const err=document.getElementById('rg-err');err.style.display='none';
+  if(!name){err.textContent='Name fehlt.';err.style.display='block';return;}
+  if(!email.includes('@')){err.textContent='Ungültige E-Mail.';err.style.display='block';return;}
+  if(pass.length<8){err.textContent='Passwort mind. 8 Zeichen.';err.style.display='block';return;}
+  if(pass!==pass2){err.textContent='Passwörter stimmen nicht überein.';err.style.display='block';return;}
+  const adminCreds=await getAdminCreds();
+  if(email===adminCreds.email.toLowerCase()){err.textContent='Diese E-Mail ist nicht erlaubt.';err.style.display='block';return;}
+  if(JB_USERS_BIN==='DEINE_USERS_BIN_ID'){err.textContent='Systemfehler: Users-Bin nicht konfiguriert.';err.style.display='block';return;}
+  const btn=document.getElementById('rg-btn');btn.disabled=true;btn.textContent='Erstelle...';
+  try{
+    const users=await getAllUsers();
+    if(users.find(u=>u.email===email)){err.textContent='E-Mail bereits registriert.';err.style.display='block';btn.disabled=false;btn.textContent='Konto erstellen';return;}
+    const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');
+    const ph=await sha256(pass+salt);
+    const isFirstUser=users.length===0;
+    const newUser={email,name,ph,salt,status:isFirstUser?'active':'pending',role:isFirstUser?'admin':'user',createdAt:new Date().toISOString()};
+    await saveAllUsers([...users,newUser]);
+    if(isFirstUser){
+      const groqKey=await loadGroqKey();
+      saveSess({email,name,role:'admin',groqKey});
+      userName=name;userEmail=email;showApp(true);
+      showToast('&#128081; Du bist der erste Admin! Setze dein Admin-Passwort.',COLORS.math);
+    } else {
+      lvShow('pending');
+    }
+  }catch(e){err.textContent='Fehler: '+e.message;err.style.display='block';}
+  btn.disabled=false;btn.textContent='Konto erstellen';
+}
+
+function lvShow(v){['login','reg','pending'].forEach(x=>document.getElementById('lv-'+x).style.display='none');document.getElementById('lv-'+v).style.display='block';}
+function lvChk(){const e=document.getElementById('le-email').value,p=document.getElementById('le-pass').value;document.getElementById('le-btn').disabled=!(e.includes('@')&&p.length>=6);}
+function rgChk(){const n=document.getElementById('rg-name').value.trim(),e=document.getElementById('rg-email').value,p=document.getElementById('rg-pass').value,p2=document.getElementById('rg-pass2').value;document.getElementById('rg-btn').disabled=!(n&&e.includes('@')&&p.length>=8&&p===p2);}
+function togglePw(id,btn){const el=document.getElementById(id);el.type=el.type==='password'?'text':'password';btn.innerHTML=el.type==='text'?'&#128065;':'&#128064;';}
+
+function showApp(isAdmin){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('mainApp').style.display=IS_DESKTOP?'flex':'flex';
+  const b=document.getElementById('userBtn');
+  b.innerHTML=isAdmin?'&#128012;':userName.charAt(0).toUpperCase();
+  b.style.fontWeight='800';
+  initDeviceBadge();
+  loadSaved();sw('math');setupPWA();
+  // Adapt layout for device
+  if(IS_DESKTOP){
+    // On desktop, toolbar label changes
+    document.querySelector('.toolbar').style.display='flex';
+  }
+}
+
+function doLogout(){clearSess();userName='';userEmail='';Object.keys(H).forEach(id=>{H[id]=[];});closeProfileModal();document.getElementById('mainApp').style.display='none';document.getElementById('loginScreen').style.display='flex';lvShow('login');document.getElementById('le-email').value='';document.getElementById('le-pass').value='';document.getElementById('le-btn').disabled=true;}
+
+// ── Profile Modal ──
+async function openProfileModal(){
+  const isAdmin=SESSION?.role==='admin';
+  document.getElementById('pv-user').style.display=isAdmin?'none':'block';
+  document.getElementById('pv-admin').style.display=isAdmin?'block':'none';
+  if(isAdmin){
+    if(SESSION?.groqKey)document.getElementById('cfg-groq').value=SESSION.groqKey;
+    const adminCreds=await getAdminCreds();
+    if(adminCreds.email)document.getElementById('cfg-admin-email').value=adminCreds.email;
+    document.getElementById('cfg-admin-pass').value='';
+    adminLoadUsers();
+  } else {
+    const c=COLORS[cur];
+    document.getElementById('profileCard').innerHTML=`<div style="width:42px;height:42px;border-radius:50%;background:${c};display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:800;flex-shrink:0;">${userName.charAt(0).toUpperCase()}</div><div><div style="font-size:15px;font-weight:700;">${userName}</div><div style="font-size:12px;color:var(--tx2);">${userEmail}</div><div style="font-size:11px;color:var(--green);margin-top:2px;">&#128274; Angemeldet &bull; ${DEVICE==='mobile'?'&#128241; Handy':DEVICE==='tablet'?'&#128187; Tablet':'&#128187; PC/Laptop'}</div></div>`;
+    document.getElementById('chatStats').innerHTML=Object.keys(H).map(id=>`<div style="background:${lbg(COLORS[id])};border-radius:10px;padding:8px 10px;border:1px solid ${COLORS[id]}33;"><div style="font-size:10px;color:${COLORS[id]};font-weight:700;">${SUBJECTS[id].ic} ${SUBJECTS[id].n}</div><div style="font-size:18px;font-weight:800;">${H[id].filter(m=>m.t==='u').length}</div><div style="font-size:10px;color:var(--tx2);">Fragen</div></div>`).join('');
+  }
+  document.getElementById('profileModal').classList.add('show');
+}
+function closeProfileModal(){document.getElementById('profileModal').classList.remove('show');}
+document.getElementById('profileModal').addEventListener('click',function(e){if(e.target===this)closeProfileModal();});
+
+// ── Admin functions ──
+async function adminSaveConfig(){
+  const groq = document.getElementById('cfg-groq').value.trim();
+  const msg  = document.getElementById('cfg-msg'); msg.style.display='none';
+  if(!groq){ msg.textContent='Bitte Groq-Key eingeben.'; msg.className='smsg err'; msg.style.display='block'; return; }
+  try{
+    await saveGroqKeyToJB(groq);
+    if(SESSION) SESSION.groqKey = groq;
+    msg.textContent='✓ Groq-Key gespeichert!'; msg.className='smsg ok'; msg.style.display='block';
+    setTimeout(()=>msg.style.display='none',3000);
+  }catch(e){ msg.textContent='Fehler: '+e.message; msg.className='smsg err'; msg.style.display='block'; }
+}
+
+async function adminSaveCreds(){
+  const email = document.getElementById('cfg-admin-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('cfg-admin-pass').value;
+  const msg   = document.getElementById('cfg-admin-msg'); msg.style.display='none';
+  if(!email.includes('@')){ msg.textContent='Bitte gültige E-Mail eingeben.'; msg.className='smsg err'; msg.style.display='block'; return; }
+  if(pass.length<8){ msg.textContent='Passwort mind. 8 Zeichen.'; msg.className='smsg err'; msg.style.display='block'; return; }
+  try{
+    const passHash = await sha256(pass);
+    await saveAdminCredsToJB(email,passHash);
+    msg.textContent='✓ Admin-Zugangsdaten gespeichert!'; msg.className='smsg ok'; msg.style.display='block';
+    setTimeout(()=>msg.style.display='none',3000);
+  }catch(e){ msg.textContent='Fehler: '+e.message; msg.className='smsg err'; msg.style.display='block'; }
+}
+
+let allUsers=[];
+async function adminLoadUsers(){
+  const btn=document.getElementById('refreshBtn'); btn.innerHTML='<span class="spinner"></span>'; btn.disabled=true;
+  const cont=document.getElementById('usersContainer'); cont.innerHTML='<div class="empty"><span class="spinner"></span></div>';
+  try{
+    allUsers=await getAllUsers();
+    renderUsers(allUsers);
+    document.getElementById('s-total').textContent   = allUsers.length;
+    document.getElementById('s-active').textContent  = allUsers.filter(u=>u.status==='active').length;
+    document.getElementById('s-pending').textContent = allUsers.filter(u=>u.status==='pending').length;
+    document.getElementById('s-disabled').textContent= allUsers.filter(u=>u.status==='disabled').length;
+  }catch(e){ cont.innerHTML=`<div class="empty" style="color:var(--red);">&#9888; ${e.message}</div>`; }
+  btn.innerHTML='&#8635; Laden'; btn.disabled=false;
+}
+function renderUsers(users){
+  const c=document.getElementById('usersContainer');
+  if(!users.length){c.innerHTML='<div class="empty">Noch keine Nutzer.</div>';return;}
+  const sorted=[...users].sort((a,b)=>({pending:0,active:1,disabled:2}[a.status]||1)-({pending:0,active:1,disabled:2}[b.status]||1));
+  c.innerHTML=`<table class="user-table"><thead><tr><th>Name/E-Mail</th><th>Status</th><th>Aktionen</th></tr></thead><tbody>${sorted.map(u=>`<tr><td><div style="font-weight:700;">${escH(u.name||'?')}</div><div style="font-size:10px;color:var(--tx2);">${escH(u.email||'')}</div></td><td><span class="badge ${u.status==='active'?'ba':u.status==='pending'?'bp-':'bd'}">${u.status==='active'?'&#10003; Aktiv':u.status==='pending'?'&#9203; Wartend':'&#128683; Gesperrt'}</span></td><td><div class="usm">${u.status==='pending'?`<button class="usmbtn g" onclick="adminSetStatus('${escA(u.email)}','active')">&#10003; Frei</button>`:''} ${u.status==='active'?`<button class="usmbtn o" onclick="adminSetStatus('${escA(u.email)}','disabled')">&#128683;</button>`:''} ${u.status==='disabled'?`<button class="usmbtn g" onclick="adminSetStatus('${escA(u.email)}','active')">&#9654;</button>`:''} <button class="usmbtn r" onclick="adminDeleteUser('${escA(u.email)}','${escA(u.name)}')">&#128465;</button></div></td></tr>`).join('')}</tbody></table>`;
+}
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return String(s).replace(/'/g,'&#39;');}
+async function adminSetStatus(email,status){
+  try{
+    const users=allUsers.map(u=>u.email===email?{...u,status}:u);
+    await saveAllUsers(users);
+    allUsers=users;renderUsers(allUsers);
+    document.getElementById('s-active').textContent=allUsers.filter(u=>u.status==='active').length;
+    document.getElementById('s-pending').textContent=allUsers.filter(u=>u.status==='pending').length;
+    document.getElementById('s-disabled').textContent=allUsers.filter(u=>u.status==='disabled').length;
+    showToast(status==='active'?`✓ ${email} freigeschaltet!`:`${email} gesperrt.`,status==='active'?'#2a7a58':'#8a5a10');
+  }catch(e){alert('Fehler: '+e.message);}
+}
+async function adminDeleteUser(email,name){
+  if(!confirm(`Nutzer "${name}" wirklich löschen?`))return;
+  try{
+    const users=allUsers.filter(u=>u.email!==email);
+    await saveAllUsers(users);
+    allUsers=users;renderUsers(allUsers);
+    document.getElementById('s-total').textContent=allUsers.length;
+    showToast('Nutzer gelöscht.','#c0392b');
+  }catch(e){alert('Fehler: '+e.message);}
+}
+
+// ═══════════════════════════════════════════════
+//  SUBJECTS & CHAT
+// ═══════════════════════════════════════════════
+const SUBJECTS={
+  math:{n:'Mathematik',ic:'&#8721;',sub:'Vollst&#228;ndiger Mathe-Experte',persona:'Du bist vollstaendiger Mathematik-Experte fuer AHS/BHS (14-19J). Alle Themen: Algebra, Analysis, Geometrie, Stochastik, Vektoren, Trigonometrie. Erklaere Schritt fuer Schritt. Formeln als LaTeX ($...$, $$...$$).'},
+  bio:{n:'Biologie',ic:'&#127807;',sub:'Vollst&#228;ndiger Bio-Experte',persona:'Du bist Biologie-Experte fuer AHS/BHS. Zellbiologie, Genetik, Evolution, Oekologie, Humanbiologie. Erklaere klar auf Deutsch.'},
+  chem:{n:'Chemie',ic:'&#9879;',sub:'Vollst&#228;ndiger Chemie-Experte',persona:'Du bist Chemie-Experte fuer AHS/BHS. Atombau, Bindungen, Saeure-Base, Redox, organische Chemie. Mit Reaktionsgleichungen auf Deutsch.'},
+  nawi:{n:'NaWi',ic:'&#128300;',sub:'HTL NaWi – Meixner/Hummer/Schweiger',persona:'Du bist NaWi-Experte nach NATURWISSENSCHAFTEN HTL 1 (Meixner, Hummer, Schweiger, Trauner Verlag). Kapitel: Groessen, Mechanik, Waerme, Elektrizitaet, Optik, Atomaufbau, Chemie. Beziehe dich immer auf dieses Buch.'},
+  eng:{n:'English',ic:'&#128218;',sub:'Complete English Expert',persona:'You are a complete English expert for AHS/BHS students. Grammar, Writing, Literature, Vocabulary, Matura prep. Answer in English.'},
+  mech:{n:'Mechanik',ic:'&#9881;',sub:'Technische Mechanik Experte',persona:'Du bist Experte technische Mechanik (HTL/AHS). Statik, Dynamik, Festigkeitslehre, Stroemungslehre, Maschinenelemente. Mit Freikoeperbildern und Formeln auf Deutsch.'},
+  geo:{n:'Geografie',ic:'&#127758;',sub:'Vollst&#228;ndiger Geo-Experte',persona:'Du bist Geografie-Experte fuer AHS/BHS. Physische Geo, Humangeografie, Laenderkunde, Klimazonen, Kartographie. Mit Beispielen auf Deutsch.'},
+  info:{n:'Informatik',ic:'&#128187;',sub:'Vollst&#228;ndiger Informatik-Experte',persona:'Du bist Informatik-Experte fuer AHS/BHS/HTL. Python, Java, Algorithmen, Datenbanken, Netzwerke, IT-Sicherheit. Mit Code-Beispielen auf Deutsch.'},
+  deu:{n:'Deutsch',ic:'&#128394;',sub:'Vollst&#228;ndiger Deutsch-Experte',persona:'Du bist Deutsch-Experte fuer AHS/BHS. Grammatik, Rechtschreibung, Aufsatz, Literatur, Textanalyse, Matura. Klar auf Deutsch.'}
+};
+const COLORS={math:'#3a5a9a',bio:'#2a7a58',chem:'#8a3a1a',nawi:'#1a6a8a',eng:'#9a3a6a',mech:'#8a5a10',geo:'#3a6a1a',info:'#5a3a9a',deu:'#6a3a8a'};
+let cur='math',busy=false,userName='',userEmail='';
+const H={math:[],bio:[],chem:[],nawi:[],eng:[],mech:[],geo:[],info:[],deu:[]};
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const h2rgb=h=>{const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return`${r},${g},${b}`;};
+const lbg=h=>`rgba(${h2rgb(h)},0.13)`;
+function fmtMath(s){if(!s)return s;if(s.includes('$')||s.includes('\\('))return s;const sup={'0':'&#8304;','1':'&#185;','2':'&#178;','3':'&#179;','4':'&#8308;','5':'&#8309;','6':'&#8310;','7':'&#8311;','8':'&#8312;','9':'&#8313;'};s=s.replace(/\^([0-9]+)/g,(m,e)=>e.split('').map(d=>sup[d]||d).join(''));s=s.replace(/ \/ /g,' &#247; ');return s;}
+function renderMath(c){
+  if(window.MathJax&&MathJax.typesetPromise){
+    MathJax.typesetPromise([c]).then(()=>{
+      // MathJax erfolgreich
+    }).catch(e=>{
+      console.warn('MathJax:',e.message);
+      // Fallback: Formeln als Text anzeigen
+    });
+  }
+}
+function applyColor(id,hex){COLORS[id]=hex;const xi=document.getElementById('xi-'+id);if(xi){xi.style.background=lbg(hex);xi.style.color=hex;}if(cur===id){document.documentElement.style.setProperty('--cur',hex);updateHeader();}}
+function previewColor(id,hex){applyColor(id,hex);}
+function updateHeader(){const s=SUBJECTS[cur],c=COLORS[cur],bg=lbg(c);const hi=document.getElementById('hi');hi.style.background=bg;hi.style.color=c;hi.innerHTML=s.ic;document.getElementById('ht').innerHTML=s.n;document.getElementById('hs').innerHTML=s.sub;document.getElementById('sndb').style.background=c;document.documentElement.style.setProperty('--cur',c);document.getElementById('userBtn').style.borderColor=c;document.getElementById('userBtn').style.color=c;}
+
+function sw(s){
+  if(cur==='__img__'){
+    document.getElementById('msgs').style.display='flex';
+    document.getElementById('imgView').style.display='none';
+    document.querySelector('.toolbar').style.display='flex';
+    document.querySelector('.inpa').style.display='flex';
+  }
+  const prev=document.getElementById('b-'+cur);
+  if(prev&&prev.querySelector)prev.querySelector('.nb-lbl').style.color='';
+  cur=s;
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  const btn=document.getElementById('b-'+s);
+  btn.classList.add('on');
+  if(IS_MOBILE) btn.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+  updateHeader();render();
+}
+
+function render(){
+  const c=document.getElementById('msgs'),h=H[cur],col=COLORS[cur],bg=lbg(col);
+  if(!h.length){
+    const device=DEVICE==='mobile'?'&#128241;':DEVICE==='tablet'?'&#128187;':'&#128187;';
+    c.innerHTML=`<div class="msg a"><div class="ml">VALRUS</div><div class="bbl">Hallo${userName?', '+userName:''}! &#128011; Ich bin dein ${SUBJECTS[cur].n}-Experte.<br>Schreib deine Aufgabe oder lade ein Foto hoch! ${device}</div></div><div class="msg a"><div class="ml">VALRUS</div><div class="bbl" style="font-style:italic;color:var(--tx2);font-size:12.5px;">${SUBJECTS[cur].sub}</div></div>`;
+  } else {
+    c.innerHTML=h.map(m=>mh(m,col,bg)).join('');
+    anim();
+  }
+  setTimeout(()=>{c.scrollTop=c.scrollHeight;renderMath(c);},60);
+}
+
+function mh(m,col,bg){
+  if(m.t==='u'){const img=m.img?`<img src="${m.img}" class="ipr">`:'';return`<div class="msg u"><div class="ml">DU</div><div class="bbl" style="background:${bg};border:1px solid ${col}33;">${esc(m.v)}</div>${img}</div>`;}
+  if(m.t==='a')return`<div class="msg a"><div class="ml">VALRUS</div><div class="bbl">${m.h}</div></div>`;
+  if(m.t==='e')return ex(m,col,bg);
+  if(m.t==='y')return`<div class="msg a"><div class="ml">VALRUS</div><div class="bbl"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>`;
+  return'';
+}
+
+function ex(m,col,bg){
+  const s=SUBJECTS[cur],hasFormula=(cur==='math'||cur==='mech'||cur==='nawi'||cur==='chem');
+  const stps=m.steps.map((st,i)=>`<div class="stp" id="sp-${m.id}-${i}"><div class="sn" style="background:${bg};color:${col};">${i+1}</div><div style="flex:1"><div class="stxt">${st.text}</div>${st.formula?`<div class="sform" style="background:${bg};color:${col};">${hasFormula?fmtMath(st.formula):st.formula}</div>`:''}</div></div>`).join('');
+  const sol=m.sol.map(x=>`<div class="ss">${hasFormula?fmtMath(x):x}</div>`).join('');
+  return`<div class="msg a"><div class="ml">VALRUS</div><div class="expl"><div class="eh" style="color:${col};">${s.ic} Grundlagen – ${s.n}</div><div class="stps">${stps}</div><div class="pb"><div class="pf" id="pf-${m.id}" style="background:${col};"></div></div><button type="button" class="slb" id="slb-${m.id}" style="color:${col};border-color:${col}44;" onclick="togSol('${m.id}')">L&#246;sungsweg anzeigen &#9660;</button><div class="sb2" id="sl-${m.id}">${sol}</div></div></div>`;
+}
+
+// Solution toggle — explicit show/hide, works on desktop and mobile
+function togSol(id){
+  const box = document.getElementById('sl-' + id);
+  const btn = document.getElementById('slb-' + id);
+  if(!box || !btn) return;
+  const isOpen = box.classList.contains('op');
+  if(isOpen){
+    box.classList.remove('op');
+    btn.innerHTML = 'L&#246;sungsweg anzeigen &#9660;';
+  } else {
+    box.classList.add('op');
+    btn.innerHTML = 'L&#246;sung ausblenden &#9650;';
+  }
+}
+
+function anim(){document.querySelectorAll('.stp:not(.v)').forEach((s,i)=>setTimeout(()=>s.classList.add('v'),i*260+60));document.querySelectorAll('.pf').forEach(p=>setTimeout(()=>p.style.width='100%',180));}
+
+function hk(e){
+  // On desktop: Enter sends, Shift+Enter = newline
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}
+}
+function autoH(el){el.style.height='46px';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+
+function resizeImg(file,cb){const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const max=1024,w=img.width,h=img.height;let nw=w,nh=h;if(w>max||h>max){if(w>h){nw=max;nh=Math.round(h*max/w);}else{nh=max;nw=Math.round(w*max/h);}}const cv=document.createElement('canvas');cv.width=nw;cv.height=nh;cv.getContext('2d').drawImage(img,0,0,nw,nh);cb(cv.toDataURL('image/jpeg',0.82).split(',')[1]);URL.revokeObjectURL(url);};img.src=url;}
+async function handleImg(inp){const f=inp.files[0];if(!f)return;inp.value='';const pu=URL.createObjectURL(f);H[cur].push({t:'u',v:'Foto gesendet',img:pu});busy=true;H[cur].push({t:'y'});render();resizeImg(f,async b64=>{await callAPI(null,{b64,mt:'image/jpeg'});});}
+
+const PATS={geo:[/wo (liegt|ist|befindet|steht)/i,/hauptstadt von/i,/wie viele einwohner/i],math:[/\d+\s*[\+\-\*\/\^]\s*\d/,/berechne/i,/f\s*\(\s*x\s*\)/,/integral/i,/ableitung/i],info:[/def\s+\w+\s*\(/,/function\s+\w+/i,/print\s*\(/i],eng:[/(what|where|when|why|how|who).{0,30}\?/i,/(i am|you are|he is)/i]};
+function detectFast(text){if(cur==='nawi')return null;for(const[id,pats]of Object.entries(PATS)){if(id===cur)continue;if(pats.some(p=>p.test(text)))return id;}return null;}
+
+function showToast(msg,col){document.querySelector('.st')?.remove();const t=document.createElement('div');t.className='st';t.style.cssText=`position:fixed;bottom:130px;left:50%;transform:translateX(-50%);background:#fff;border:2px solid ${col};border-radius:14px;padding:9px 16px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;color:${col};z-index:300;box-shadow:0 4px 18px rgba(0,0,0,.12);white-space:nowrap;animation:toastIn .3s ease;`;t.innerHTML=msg;document.body.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300);},2500);}
+let lastText='';
+async function redirectAndSend(toId,text,btn){if(btn){btn.disabled=true;btn.style.opacity='.5';}showToast(`${SUBJECTS[toId].ic} Wechsle zu ${SUBJECTS[toId].n}`,COLORS[toId]);await new Promise(r=>setTimeout(r,600));sw(toId);H[cur].push({t:'u',v:text});await callAPI(text,null);}
+async function send(){if(busy)return;const i=document.getElementById('inp');const t=i.value.trim();if(!t)return;i.value='';i.style.height='46px';lastText=t;const d=detectFast(t);if(d){showToast(`${SUBJECTS[d].ic} Wechsle zu ${SUBJECTS[d].n}`,COLORS[d]);await new Promise(r=>setTimeout(r,500));sw(d);}H[cur].push({t:'u',v:t});await callAPI(t,null);}
+function buildHist(){return H[cur].filter(m=>m.t==='u'||m.t==='a'||m.t==='e').slice(-16).map(m=>{if(m.t==='u')return{role:'user',content:m.v};if(m.t==='a')return{role:'assistant',content:m.h.replace(/<[^>]+>/g,'')};return{role:'assistant',content:'Erklaerung gegeben.'};});}
+const _rl={n:0,r:Date.now()+60000};
+function rl(){if(Date.now()>_rl.r){_rl.n=0;_rl.r=Date.now()+60000;}if(_rl.n>=20)return false;_rl.n++;return true;}
+function rlReset(){_rl.n=0;_rl.r=Date.now()+60000;}
+
+async function callAPI(text,img){
+  if(!SESSION){H[cur]=H[cur].filter(m=>m.t!=='y');H[cur].push({t:'a',h:'&#9888; Bitte anmelden!'});busy=false;render();return;}
+  if(!rl()){H[cur]=H[cur].filter(m=>m.t!=='y');H[cur].push({t:'a',h:'&#9203; Zu viele Anfragen. Bitte kurz warten.'});busy=false;render();return;}
+  const key=SESSION.groqKey;
+  if(!key||!key.startsWith('gsk_')){H[cur]=H[cur].filter(m=>m.t!=='y');H[cur].push({t:'a',h:'&#9888; Kein Groq-Key konfiguriert. Admin muss ihn im Admin-Panel eintragen.'});busy=false;render();return;}
+  if(!busy){busy=true;H[cur].push({t:'y'});render();}
+  const sub=SUBJECTS[cur],allS=Object.keys(SUBJECTS).map(k=>SUBJECTS[k].n).join(', ');
+  const sys=`${sub.persona}\nDu bist Valrus, Lern-Assistent fuer AHS/BHS.${userName?' Schueler: '+userName+'.':''}\nRegel: Nur Experte fuer ${sub.n}. Anderes Fach -> {"redirect":"FACHNAME"}\nFaecher: ${allS}\nUnsicher -> {"redirect":"?","options":["Fach1","Fach2"]}\nNaWi: Physik-Themen gehoeren zu NaWi.\nAntwortformat:\n- Schulaufgabe: {"steps":[{"text":"...","formula":"..."}],"sol":["..."]}\n- Formeln als LaTeX: $x^2$, $$\\int f dx$$\n- Gespraech: {"chat":"..."}\n- Bild: erklaere Aufgabe.`;
+  const messages=[{role:'system',content:sys},...buildHist()];
+  if(img){messages.push({role:'user',content:[{type:'image_url',image_url:{url:`data:${img.mt};base64,${img.b64}`}},{type:'text',text:'Lies die Schulaufgabe und erklaere sie.'}]});}
+  else{messages.push({role:'user',content:text});}
+  const model=img?'meta-llama/llama-4-scout-17b-16e-instruct':'llama-3.3-70b-versatile';
+  try{
+    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,max_tokens:1200,messages})});
+    const d=await r.json();
+    if(d.error){H[cur]=H[cur].filter(m=>m.t!=='y');H[cur].push({t:'a',h:`&#9888; API Fehler: ${esc(d.error.message)}`});busy=false;render();return;}
+    const raw=d.choices?.[0]?.message?.content?.trim()||'';
+    let p;try{p=JSON.parse(raw.replace(/```json|```/g,'').trim());}catch(e){p={chat:raw};}
+    H[cur]=H[cur].filter(m=>m.t!=='y');
+    if(p.redirect==='?'&&p.options?.length){const btns=p.options.map(name=>{const id=Object.keys(SUBJECTS).find(k=>SUBJECTS[k].n===name);if(!id)return'';const col=COLORS[id];return`<button onclick="redirectAndSend('${id}','${lastText.replace(/'/g,"\\'")}',this)" style="padding:7px 12px;border-radius:9px;border:2px solid ${col};background:#fff;color:${col};font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;cursor:pointer;margin:3px;">${SUBJECTS[id].ic} ${name}</button>`;}).join('');H[cur].push({t:'a',h:`&#10067; Meinst du:<br><div style="margin-top:7px;display:flex;flex-wrap:wrap;">${btns}</div>`});}
+    else if(p.redirect&&p.redirect!=='?'){const tid=Object.keys(SUBJECTS).find(k=>SUBJECTS[k].n===p.redirect);if(tid&&tid!==cur){H[cur].push({t:'a',h:`&#128073; Wechsle zu <b>${SUBJECTS[tid].n}</b>...`});render();await new Promise(r=>setTimeout(r,900));sw(tid);H[cur].push({t:'u',v:lastText});await callAPI(lastText,null);return;}else H[cur].push({t:'a',h:'&#10067; Bitte genauer formulieren.'});}
+    else if(p.chat)H[cur].push({t:'a',h:esc(p.chat).replace(/\n/g,'<br>')});
+    else if(p.steps){const id='e'+Date.now();H[cur].push({t:'e',id,steps:p.steps,sol:p.sol||[]});}
+    else H[cur].push({t:'a',h:esc(raw).replace(/\n/g,'<br>')||'Bitte nochmal versuchen.'});
+  }catch(e){H[cur]=H[cur].filter(m=>m.t!=='y');H[cur].push({t:'a',h:`&#9888; Verbindungsfehler: ${esc(e.message)}`});}
+  busy=false;render();setTimeout(anim,50);
+  rlReset();
+}
+
+// ── Settings ──
+function openSettingsModal(){Object.keys(COLORS).forEach(id=>{const el=document.getElementById('col-'+id);if(el)el.value=COLORS[id];});document.getElementById('settingsModal').classList.add('show');}
+function closeSettingsModal(){document.getElementById('settingsModal').classList.remove('show');}
+function saveSettings(){Object.keys(COLORS).forEach(id=>{const el=document.getElementById('col-'+id);if(el)applyColor(id,el.value);});localStorage.setItem('valrus_colors',JSON.stringify(COLORS));closeSettingsModal();}
+document.getElementById('settingsModal').addEventListener('click',function(e){if(e.target===this)closeSettingsModal();});
+function loadSaved(){const cols=localStorage.getItem('valrus_colors');if(cols){try{const c=JSON.parse(cols);Object.keys(c).forEach(id=>{if(COLORS[id])applyColor(id,c[id]);});}catch(e){}}Object.keys(COLORS).forEach(id=>{const xi=document.getElementById('xi-'+id);if(xi){xi.style.background=lbg(COLORS[id]);xi.style.color=COLORS[id];}});}
+
+// ═══════════════════════════════════════════════
+//  IMAGE GENERATOR — verbessert
+// ═══════════════════════════════════════════════
+let _curAR='1:1';
+
+function setAR(btn,ar){
+  document.querySelectorAll('.img-q-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  _curAR=ar;
+}
+
+async function translatePrompt(text){
+  if(!SESSION?.groqKey?.startsWith('gsk_'))return text;
+  if(!/[äöüßÄÖÜ]/.test(text)&&/^[a-zA-Z0-9\s,.\-!?'()\[\]]+$/.test(text))return text;
+  try{
+    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SESSION.groqKey},body:JSON.stringify({model:'llama-3.3-70b-versatile',max_tokens:200,messages:[{role:'system',content:'Translate the following image generation prompt to English. Return ONLY the translated prompt, nothing else.'},{role:'user',content:text}]})});
+    const d=await r.json();return d.choices?.[0]?.message?.content?.trim()||text;
+  }catch(e){return text;}
+}
+
+async function enhancePrompt(){
+  const raw=document.getElementById('imgPrompt').value.trim();
+  if(!raw){showToast('Bitte zuerst eine Beschreibung eingeben!','#8a3a1a');return;}
+  if(!SESSION?.groqKey?.startsWith('gsk_')){showToast('Kein API-Key vorhanden','#8a3a1a');return;}
+  const btn=document.querySelector('[onclick="enhancePrompt()"]');
+  btn.disabled=true;btn.textContent='&#9203; Verbessere...';
+  try{
+    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SESSION.groqKey},body:JSON.stringify({model:'llama-3.3-70b-versatile',max_tokens:200,messages:[{role:'system',content:'You are an expert at writing image generation prompts. Enhance the given prompt to be more detailed, vivid, and effective for AI image generation. Return ONLY the improved English prompt, nothing else. Add details about lighting, style, quality, and composition.'},{role:'user',content:raw}]})});
+    const d=await r.json();
+    const improved=d.choices?.[0]?.message?.content?.trim();
+    if(improved)document.getElementById('imgPrompt').value=improved;
+    showToast('&#10024; Prompt verbessert!','#6a2a9a');
+  }catch(e){showToast('Fehler: '+e.message,'#c0392b');}
+  btn.disabled=false;btn.innerHTML='&#10024; Prompt verbessern';
+}
+
+function swImg(){
+  const prev=document.getElementById('b-'+cur);if(prev&&prev.querySelector)prev.querySelector('.nb-lbl').style.color='';
+  cur='__img__';
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('b-img').classList.add('on');
+  document.getElementById('msgs').style.display='none';
+  document.getElementById('imgView').style.display='flex';
+  document.querySelector('.toolbar').style.display='none';
+  document.querySelector('.inpa').style.display='none';
+  document.getElementById('hi').style.background='#f0e8ff';
+  document.getElementById('hi').style.color='#6a2a9a';
+  document.getElementById('hi').innerHTML='&#127912;';
+  document.getElementById('ht').textContent='Bildgenerierung';
+  document.getElementById('hs').textContent='KI Bildgenerator · Kostenlos via Puter.js';
+  document.documentElement.style.setProperty('--cur','#6a2a9a');
+}
+
+let _imgBlob = null;
+let _lastImgUrl = '';
+let _pImg = null;
+
+async function generateImage(){
+  const prompt = document.getElementById('imgPrompt').value.trim();
+  if(!prompt){ showToast('Bitte eine Beschreibung eingeben!','#8a3a1a'); return; }
+
+  const neg    = document.getElementById('negPrompt')?.value.trim()||'';
+  const model  = document.getElementById('imgModel').value;
+  const style  = document.getElementById('imgStyle').value;
+  const btn    = document.getElementById('genBtn');
+  const result = document.getElementById('imgResult');
+  const status = document.getElementById('imgStatus');
+  const out    = document.getElementById('imgOut');
+  const errEl  = document.getElementById('imgErr');
+  const dlBtn  = document.getElementById('dlBtn');
+  const newBtn = document.getElementById('newImgBtn');
+
+  btn.disabled=true; btn.innerHTML='&#9203; Generiert...';
+  result.style.display='block';
+  out.innerHTML='<div style="display:flex;align-items:center;justify-content:center;min-height:200px;gap:10px;color:#9a6adf;font-size:13px;"><span class="spinner" style="width:22px;height:22px;border-color:#e8d0f8;border-top-color:#6a2a9a;"></span> Pollinations.ai generiert...</div>';
+  errEl.style.display='none'; dlBtn.style.display='none'; newBtn.style.display='none'; _imgBlob=null; _lastImgUrl='';
+
+  let finalPrompt = await translatePrompt(prompt);
+  if(style) finalPrompt += style;
+
+  const ar = _curAR||'1:1';
+  let w=1024, h=1024;
+  if(ar==='16:9'){ w=1344; h=768; }
+  else if(ar==='9:16'){ w=768; h=1344; }
+
+  let secs=0;
+  status.innerHTML='<span class="spinner" style="border-color:#e8d0f8;border-top-color:#6a2a9a;"></span> Generiert... 0s';
+  const timer=setInterval(()=>{ secs++; status.innerHTML=`<span class="spinner" style="border-color:#e8d0f8;border-top-color:#6a2a9a;"></span> Generiert... ${secs}s`; },1000);
+
+  const done=(ok,msg)=>{
+    clearInterval(timer);
+    btn.disabled=false; btn.innerHTML='&#127912; Bild generieren';
+    if(ok){
+      dlBtn.style.display='block'; newBtn.style.display='block';
+      status.innerHTML='&#10003; Fertig in '+secs+'s';
+    } else {
+      out.innerHTML='';
+      status.innerHTML='&#9888; Fehler';
+      errEl.innerHTML=msg+'<br><small style="color:#999;">Tipp: Nochmal versuchen oder anderen Stil wählen</small>';
+      errEl.style.display='block';
+    }
+  };
+
+  try{
+    const seed = Math.floor(Math.random()*999999);
+    const encodedPrompt = encodeURIComponent(finalPrompt);
+    const encodedNeg    = neg ? encodeURIComponent(neg) : '';
+
+    let url = `https://image.pollinations.ai/prompt/${encodedPrompt}?model=${model}&width=${w}&height=${h}&seed=${seed}&nologo=true`;
+    if(encodedNeg) url += `&negative=${encodedNeg}`;
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+
+    const imgLoadPromise = new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('Bild konnte nicht geladen werden. Bitte nochmal versuchen.'));
+    });
+
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(()=>reject(new Error('Timeout – Server antwortet nicht. Nochmal versuchen.')), 90000);
+    });
+
+    img.src = url;
+    await Promise.race([imgLoadPromise, timeoutPromise]);
+
+    img.style.cssText='width:100%;border-radius:12px;border:1.5px solid #e8d8ff;display:block;box-shadow:0 4px 20px rgba(106,42,154,.12);';
+    out.innerHTML='';
+    out.appendChild(img);
+    _pImg = img;
+    _lastImgUrl = url;
+
+    try {
+      const response = await fetch(url);
+      if(response.ok) {
+        _imgBlob = await response.blob();
+      }
+    } catch(blobErr) {
+      console.warn('Blob-Speicherung fehlgeschlagen:', blobErr);
+    }
+
+    done(true);
+
+  }catch(e){
+    done(false,'&#9888; '+esc(String(e.message||'Unbekannter Fehler')));
+  }
+}
+
+function downloadImg(){
+  if(_imgBlob){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(_imgBlob);
+    a.download='valrus_bild_'+Date.now()+'.png';
+    a.click();
+    showToast('Bild wird heruntergeladen...','#2a7a58');
+  } else if(_lastImgUrl) {
+    const a=document.createElement('a');
+    a.href=_lastImgUrl;
+    a.target='_blank';
+    a.download='valrus_bild_'+Date.now()+'.png';
+    a.click();
+    showToast('Rechtsklick → "Bild speichern"','#6a2a9a');
+  } else {
+    showToast('Bild nicht verfügbar','#c0392b');
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  PWA
+// ═══════════════════════════════════════════════
+let deferredPrompt=null;
+function setupPWA(){
+  const icon=`data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#faf0ff"/><ellipse cx="256" cy="300" rx="180" ry="125" fill="#c8d8f8"/><ellipse cx="256" cy="285" rx="155" ry="110" fill="#a0bef5"/><circle cx="195" cy="255" r="28" fill="white"/><circle cx="195" cy="255" r="14" fill="#3a5a9a"/></svg>')}`;
+  document.getElementById('appleIcon').href=icon;
+  const m={name:'Valrus',short_name:'Valrus',start_url:'.',display:'standalone',background_color:'#faf0ff',theme_color:'#faf0ff',icons:[{src:icon,sizes:'512x512',type:'image/svg+xml',purpose:'any maskable'}]};
+  document.getElementById('manifestLink').href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));
+  if('serviceWorker' in navigator){
+    const sw=`const C='v5';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['.'])));self.skipWaiting();});self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim();});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)).catch(()=>caches.match('.')));});`;
+    navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});
+  }
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBtn').style.display='flex';document.getElementById('pwaSection').style.display='block';});
+function triggerPWAInstall(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;});}}
+function openInstallModal(){document.getElementById('installModal').classList.add('show');}
+function closeInstallModal(){document.getElementById('installModal').classList.remove('show');}
+document.getElementById('installModal').addEventListener('click',function(e){if(e.target===this)closeInstallModal();});
+if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone)document.getElementById('installBtn').style.display='none';
+
+// ═══════════════════════════════════════════════
+//  STARTUP
+// ═══════════════════════════════════════════════
+loadSess();
+if(SESSION?.email&&SESSION?.groqKey){userName=SESSION.name;userEmail=SESSION.email;showApp(SESSION.role==='admin');}
+</script>
+</body>
+</html>
